@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O Cofre dos 12 Códigos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#4a0e4d;--panel:#270629;--ink:#f3efe6;--muted:#9fb3bf;--ok:#3ddbb0;--bad:#ff7a6b;--line:#2c4b5c;--accent:#f2c14e}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif;display:grid;place-items:center;padding:32px 16px}
+main{width:min(880px,100%)}
+h1{font-size:clamp(2rem,6vw,3.6rem);font-weight:800;margin:0 0 8px;letter-spacing:-.02em;line-height:1.05}
+p.sub{color:var(--muted);margin:0 0 28px;max-width:52ch;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+label{display:block;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 14px 12px;transition:border-color .2s,background .2s}
+label span{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+input{width:100%;background:transparent;border:0;outline:0;color:var(--ink);font:inherit;font-size:1.25rem;font-weight:600;letter-spacing:.04em}
+label:focus-within{border-color:var(--accent)}
+label.ok{border-color:var(--ok);background:#12392f}
+label.ok span::after{content:" — correto"; color:var(--ok)}
+label.bad{border-color:var(--bad);animation:shake .35s}
+label.bad span::after{content:" — tente de novo"; color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.bar{margin-top:26px;display:flex;align-items:center;gap:14px}
+.track{flex:1;height:10px;background:var(--panel);border-radius:99px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--ok);transition:width .4s}
+#count{font-weight:600;min-width:6ch;text-align:right}
+dialog{border:0;padding:0;background:#000;border-radius:16px;width:min(900px,94vw);overflow:hidden}
+dialog::backdrop{background:rgba(5,12,18,.85)}
+.vid{aspect-ratio:16/9;width:100%}
+.vid iframe{width:100%;height:100%;border:0;display:block}
+dialog button{position:absolute;top:10px;right:10px;z-index:2;background:var(--ink);color:#000;border:0;border-radius:99px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.reopen{display:none;margin-top:18px;background:var(--accent);color:#1a1200;border:0;border-radius:99px;padding:12px 22px;font:inherit;font-weight:600;cursor:pointer}
+.reopen.show{display:inline-block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Cofre dos 12 códigos</h1>
+  <p class="sub">Amor, preencha os 12 campos com os códigos certos. Quando todos estiverem corretos, você terá acesso ao tesouro.</p>
+  <div class="grid" id="grid"></div>
+  <div class="bar"><div class="track"><div class="fill" id="fill"></div></div><div id="count">0 de 12</div></div>
+  <button class="reopen" id="reopen" type="button">Assistir novamente</button>
+</main>
+<dialog id="dlg"><button type="button" id="close">Fechar</button><div class="vid" id="vid"></div></dialog>
+<script>
+// ====== CONFIGURAÇÃO ======
+const VIDEO_ID = "dQw4w9WgXcQ"; // troque pelo ID do seu vídeo (o trecho depois de v= na URL)
+const CODES = ["raiox", "rima", "gatos", "rosa", "chocolate", "livros", "camaro", "alianca", "cinema", "felicidade", "batalha", "amor"];  // palavra de cada campo, na ordem (1 a 12)
+// ==========================
+const grid = document.getElementById("grid"), fill = document.getElementById("fill"),
+      count = document.getElementById("count"), dlg = document.getElementById("dlg"),
+      vid = document.getElementById("vid"), reopen = document.getElementById("reopen");
+const done = new Array(CODES.length).fill(false);
+
+const norm = s => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function openVideo(){
+  vid.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/-erQxj-qGaQ?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Vídeo"></iframe>';
+  dlg.showModal(); reopen.classList.add("show");
+}
+function check(i, label, input){
+  const v = input.value.trim();
+  if(!v){ label.className=""; return; }
+  const ok = norm(v) === CODES[i];
+  label.className = ok ? "ok" : "bad";
+  if(ok){ input.readOnly = true; done[i] = true; update(); }
+}
+function update(){
+  const n = done.filter(Boolean).length;
+  fill.style.width = (n/done.length*100)+"%";
+  count.textContent = n+" de "+done.length;
+  if(n === done.length) setTimeout(openVideo, 600);
+}
+CODES.forEach((_, i) => {
+  const label = document.createElement("label"), s = document.createElement("span"), input = document.createElement("input");
+  s.textContent = "Código " + (i+1);
+  input.type = "text"; input.autocomplete = "off"; input.spellcheck = false; input.maxLength = 24;
+  input.setAttribute("aria-label", "Código " + (i+1));
+  input.addEventListener("keydown", e => { if(e.key==="Enter"){ check(i,label,input); const nx = grid.querySelectorAll("input")[i+1]; if(nx) nx.focus(); }});
+  input.addEventListener("blur", () => check(i,label,input));
+  input.addEventListener("input", () => { if(!input.readOnly) label.className=""; });
+  label.append(s, input); grid.append(label);
+});
+reopen.onclick = openVideo;
+document.getElementById("close").onclick = () => dlg.close();
+dlg.addEventListener("close", () => { vid.innerHTML = ""; });
+</script>
+</body>
+</html>
